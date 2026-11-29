@@ -2,13 +2,13 @@ import os
 import urllib.request
 import xml.etree.ElementTree as ET
 
-# 1. Replace with your exact ntfy topic name from Step 1
+# 1. Replace with your exact ntfy topic name
 NTFY_TOPIC = "titas-studio-hunt-ELA-928"
 
-# 2. Craigslist RSS feed for LA apartments <= $1,200 matching East LA / nearby areas
+# 2. OpenRSS feed for LA apartments <= $1,200 matching East LA / nearby areas
 RSS_URL = (
-    "https://losangeles.craigslist.org/search/apa?"
-    "format=rss&max_price=1200&query=studio+"
+    "https://openrss.org/losangeles.craigslist.org/search/apa?"
+    "max_price=1200&query=studio+"
     "(east+la|boyle+heights|city+terrace|lincoln+heights|el+sereno)"
 )
 
@@ -48,13 +48,15 @@ def main():
     xml_data = urllib.request.urlopen(req).read()
     root = ET.fromstring(xml_data)
 
-    for item in root.findall(".//{http://purl.org/rss/1.0/}item"):
-        title = item.find("{http://purl.org/rss/1.0/}title").text or ""
-        link = item.find("{http://purl.org/rss/1.0/}link").text or ""
-        desc = item.find("{http://purl.org/rss/1.0/}description").text or ""
+    for item in root.iter():
+        if not item.tag.endswith("item"):
+            continue
+        title = next((el.text for el in item if el.tag.endswith("title") and el.text), "")
+        link = next((el.text for el in item if el.tag.endswith("link") and el.text), "")
+        desc = next((el.text for el in item if el.tag.endswith("description") and el.text), "")
         full_text = (title + " " + desc).lower()
 
-        if link in seen:
+        if not link or link in seen:
             continue
         seen.add(link)
 
